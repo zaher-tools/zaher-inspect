@@ -41,6 +41,9 @@ h1{font-size:21px;line-height:1.25;margin:18px 0 4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px;margin:10px 0}
 .card.miss{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
 .q{margin:0 0 11px;font-weight:550}.q em{color:var(--mut);font-weight:400;font-size:14.5px}
+.inst{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;background:var(--grn2);border-color:#b9d3bd}
+.inst img{width:52px;height:52px;border-radius:12px;display:block}.inst b{display:block}.inst span{font-size:14.5px}.inst .row{grid-column:1/-1;margin:2px 0 0}
+#dlg ol{margin:0 0 14px;padding-left:22px}#dlg li{margin:10px 0}#dlg svg{width:24px;height:24px;vertical-align:-6px;margin:0 3px}
 .hint{color:var(--mut);font-size:14px;margin:4px 2px 0}
 .pre{font-size:13.5px;color:var(--mut);margin:0 0 4px}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
@@ -86,7 +89,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:24px 0 8px;paddi
 <header><div class="wrap"><div class="ttl"><b>Pharmacy Inspection Report</b><span id="hC"></span></div><div id="hA"></div><nav id="nav" aria-label="Steps"></nav></div></header>
 <main class="wrap" id="main"></main>
 <div class="bar"><div class="wrap" id="bar"></div></div>
-<dialog id="dlg"><p id="dlgT"></p><div class="row"><button class="btn" id="dlgN">Cancel</button><button class="btn p" id="dlgY"></button></div></dialog>
+<dialog id="dlg"><div id="dlgT"></div><div class="row"><button class="btn" id="dlgN">Cancel</button><button class="btn p" id="dlgY"></button></div></dialog>
 <dialog id="pv"><div class="top"><button id="pvZ">Zoom</button><b>Form</b><button id="pvX">Close</button></div><div id="pvs"></div></dialog>
 <script>
 'use strict';
@@ -181,7 +184,7 @@ function render(){const m=missing(),n=QS.filter(q=>S.ans[q.id]).length;
  let h='';const lock=signed();
  if(step<5&&lock)h+=`<div class="note g">This form is signed, so the answers are locked.<div class="row" style="margin-bottom:0"><button class="btn" data-act="unlock">Edit answers</button></div></div>`;
  if(step===0){const list=store.get('done',[]),mon=today().slice(0,7),dn=new Set(list.filter(f=>f.date.startsWith(mon)).map(f=>f.area==='Other'?f.other:f.area));
-  h+=`<h1>Clinic details</h1><p class="sub">Choose the clinic, then answer the questions.</p>${storageOK?'':'<div class="note r">This browser cannot save your work. Do not close this page before you send the PDF.</div>'}<fieldset ${lock?'disabled':''}><div class="card">
+  h+=`<div id="inst"></div><h1>Clinic details</h1><p class="sub">Choose the clinic, then answer the questions.</p>${storageOK?'':'<div class="note r">This browser cannot save your work. Do not close this page before you send the PDF.</div>'}<fieldset ${lock?'disabled':''}><div class="card">
   <label for="area">Clinic</label><select id="area" data-f="area"><option value="">Choose clinic</option>${CLINICS.map(c=>`<option value="${esc(c)}" ${S.area===c?'selected':''}>${dn.has(c)?'✓ ':''}${esc(c)}</option>`).join('')}<option ${S.area==='Other'?'selected':''}>Other</option></select>
   ${S.area==='Other'?inp('other','Clinic name','other',S.other,'maxlength="60"'):''}
   ${inp('date','Inspection date','date',S.date,'type="date"')}<div class="hint" id="h_date">${long(S.date)}</div></div>
@@ -199,8 +202,8 @@ function render(){const m=missing(),n=QS.filter(q=>S.ans[q.id]).length;
   h+=expiryNote()+`<button class="btn" data-act="view">See the form</button>`;
   if(!m.length){h+=`<div class="card">${inp('nn','Head Nurse / Designee name','nurse.name',S.nurse.name,'maxlength="50"')}${inp('ni','Nurse I.D. number','nurse.id',S.nurse.id,'maxlength="15" inputmode="numeric"')}</div>${sigCard('nurse','Nurse signature')}${sigCard('ph','Pharmacist signature')}`;
    h+=`<div id="exp"></div>`}}
- h+='<footer><b>Developed by Zaher Alshehri</b></footer>';
- $('#main').innerHTML=h;
+ h+='<footer><b>Developed by Zaher Alshehri</b><div id="instL"></div></footer>';
+ $('#main').innerHTML=h;instBox();
  $('#bar').innerHTML=step<5?`${step?'<button class="btn" data-go="'+(step-1)+'">Back</button>':'<button class="btn" data-act="new">New clinic</button>'}<button class="btn p" data-go="${step+1}">Next</button>`:`<button class="btn" data-go="4">Back</button><button class="btn p" data-act="new">New clinic</button>`;
  if(step===5&&!m.length){document.querySelectorAll('canvas.sig').forEach(initSig);exportBox()}}
 function ready(){return!missing().length&&S.nurse.name.trim()&&S.nurse.id.trim()&&S.nurse.sig&&S.ph.sig}
@@ -212,8 +215,23 @@ function exportBox(){const e=$('#exp');if(!e)return;const r=ready(),sh=canShare(
  const need=[!S.nurse.name.trim()&&'nurse name',!S.nurse.id.trim()&&'nurse I.D.',!S.nurse.sig&&'nurse signature',!S.ph.sig&&'pharmacist signature'].filter(Boolean);
  e.innerHTML=(r?(S.sent?'<div class="note g">PDF is ready. This clinic is in the finished list.</div>':''):`<p class="sub">Still needed: ${need.join(', ')}.</p>`)+`${inClaude&&!saver&&saverKnown?'<div class="note">This is a trial link, so it cannot save the PDF for you. Tap See the form to view the finished form.</div>':''}<div class="row" ${inClaude&&!saver?'hidden':''}>${sh?`<button class="btn p" data-act="share" ${r?'':'disabled'}>Send PDF</button>`:''}<button class="btn ${sh?'':'p'}" data-act="dl" ${r?'':'disabled'}>Save PDF</button></div>`}
 
+/* ====== INSTALL AS AN APP (optional) ====== */
+const UA=navigator.userAgent,isIOS=/iPhone|iPad|iPod/.test(UA)||(/Mac/.test(UA)&&navigator.maxTouchPoints>1),isDroid=/Android/.test(UA);
+const asApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const canInstall=()=>!!document.querySelector('link[rel=manifest]')&&(isIOS||isDroid)&&!asApp();
+let instEvent=null;
+addEventListener('beforeinstallprompt',e=>{if(!isDroid)return;e.preventDefault();instEvent=e});
+addEventListener('appinstalled',()=>{instEvent=null;store.set('noinst',1);instBox()});
+function instBox(){const a=$('#inst'),l=$('#instL'),ok=canInstall(),hide=store.get('noinst',0);
+ if(a)a.innerHTML=ok&&!hide?`<div class="card inst"><img src="icon-192.png" alt=""><div><b>Install Zaher Inspect</b><span>${isIOS?'Install it before you start a form. Forms in the browser do not move to the app.':'Open it from your home screen, also without internet.'}</span></div><div class="row"><button class="btn" data-act="noinst">Not now</button><button class="btn p" data-act="inst">Install</button></div></div>`:'';
+ if(l)l.innerHTML=ok&&hide&&step===0?'<button class="lnk" data-act="inst">Install as an app</button>':''}
+const icShare='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>',icAdd='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',icMenu='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+async function install(){if(instEvent){const e=instEvent;instEvent=null;try{e.prompt();const c=await e.userChoice;if(c&&c.outcome==='accepted')store.set('noinst',1)}catch(_){}instBox();return}
+ const d=$('#dlg');$('#dlgT').innerHTML=isIOS?`<p><b>Install on iPhone</b></p><ol><li>Tap Share ${icShare} in the browser. You may need to tap the menu (•••) first.</li><li>Scroll down and tap Add to Home Screen ${icAdd}.</li><li>Tap Add.</li></ol><p>If you do not see it, open this page in Safari.</p>`:`<p><b>Install on Android</b></p><ol><li>Tap the browser menu ${icMenu}.</li><li>Tap Install app or Add to Home screen.</li></ol><p>If you do not see it, open this page in Chrome.</p>`;
+ $('#dlgN').hidden=true;$('#dlgY').textContent='OK';$('#dlgY').onclick=()=>d.close();d.showModal()}
+
 /* ====== EVENTS ====== */
-function ask(t,y,fn){$('#dlgT').textContent=t;$('#dlgY').textContent=y;const d=$('#dlg');$('#dlgY').onclick=()=>{d.close();fn()};$('#dlgN').onclick=()=>d.close();d.showModal()}
+function ask(t,y,fn){$('#dlgT').innerHTML='<p></p>';$('#dlgT p').textContent=t;$('#dlgN').hidden=false;$('#dlgY').textContent=y;const d=$('#dlg');$('#dlgY').onclick=()=>{d.close();fn()};$('#dlgN').onclick=()=>d.close();d.showModal()}
 function go(i){step=i;render();scrollTo(0,0)}
 function clearSigs(){S.nurse.sig=S.ph.sig=null}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -232,7 +250,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   clr(){ask('Clear all answers and comments in this section?','Clear',()=>{s.rows.forEach(q=>{delete S.ans[q.id];delete S.com[q.id];delete S.auto[q.id];delete S.open[q.id]});save();render()})},
   unlock(){ask('Editing removes both signatures. The nurse must sign again.','Edit',()=>{clearSigs();save();render()})},
   new(){const f=()=>{S=fresh();showMiss=false;persist();go(0)};!S.sent&&Object.keys(S.ans).length?ask('This form is not sent or saved as PDF yet. Start a new clinic and lose it?','Start new',f):f()},
-  view(){preview()},share(){send(true)},dl(){send(false)}})[d.act]()}});
+  view(){preview()},inst(){install()},noinst(){store.set('noinst',1);instBox()},share(){send(true)},dl(){send(false)}})[d.act]()}});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.com)S.com[d.com]=t.value;else if(d.f){const p=d.f.split('.');p[1]?S[p[0]][p[1]]=t.value:S[p[0]]=t.value;if(p[0]==='ph')store.set('me',{name:S.ph.name,id:S.ph.id})}else return;
  save();if(t.type==='date')$('#h_'+t.id).textContent=long(t.value);if(/^cb\./.test(d.f||''))$('#exn').innerHTML=expiryNote();if(step===5)exportBox();if(d.f==='other')$('#hA').textContent=areaName()||'No clinic chosen'});
 document.addEventListener('change',e=>{if(e.target.id==='area')render()});
